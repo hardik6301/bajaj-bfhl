@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BFHL Hierarchy Builder</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0b0f17;
+      --surface: #141b27;
+      --surface-2: #1c2536;
+      --border: #2a3548;
+      --text: #e8edf5;
+      --muted: #8b9bb4;
+      --accent: #5b8def;
+      --accent-hover: #4a7de0;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.12);
+      --badge-invalid: #7f1d1d;
+      --badge-duplicate: #78350f;
+      --radius: 12px;
+      --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(91, 141, 239, 0.15), transparent),
+        radial-gradient(ellipse 60% 40% at 100% 100%, rgba(52, 211, 153, 0.06), transparent);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .page {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 4rem;
+    }
+
+    header {
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.35rem;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.5rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 110px;
+      padding: 0.875rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "SF Mono", "Fira Code", ui-monospace, monospace;
+      font-size: 0.9rem;
+      resize: vertical;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+
+    button[type="submit"] {
+      width: 100%;
+      margin-top: 1rem;
+      padding: 0.85rem 1.25rem;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    button[type="submit"]:hover { background: var(--accent-hover); }
+    button[type="submit"]:active { transform: scale(0.99); }
+    button[type="submit"]:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .error-banner {
+      display: none;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      border-radius: 10px;
+      padding: 0.875rem 1rem;
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .error-banner.visible { display: block; }
+
+    #results { display: none; }
+    #results.visible { display: block; }
+
+    .user-info {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .user-info dt {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 0.15rem;
+    }
+
+    .user-info dd {
+      font-size: 0.95rem;
+      font-weight: 500;
+      word-break: break-all;
+    }
+
+    .section-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (max-width: 520px) {
+      .summary-grid { grid-template-columns: 1fr; }
+    }
+
+    .stat {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .stat-value.accent { color: var(--accent); }
+    .stat-value.warning { color: var(--warning); }
+    .stat-value.success { color: var(--success); }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    .badge-section { margin-bottom: 1.25rem; }
+    .badge-section:last-child { margin-bottom: 0; }
+
+    .badge-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.3rem 0.65rem;
+      border-radius: 6px;
+      font-family: "SF Mono", ui-monospace, monospace;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .badge.invalid {
+      background: var(--badge-invalid);
+      color: #fecaca;
+    }
+
+    .badge.duplicate {
+      background: var(--badge-duplicate);
+      color: #fde68a;
+    }
+
+    .badge.empty {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-family: inherit;
+      font-style: italic;
+    }
+
+    .hierarchy-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.125rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .hierarchy-card:last-child { margin-bottom: 0; }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.875rem;
+    }
+
+    .card-root {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .card-root span {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 0.85rem;
+      margin-right: 0.35rem;
+    }
+
+    .indicator {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .indicator.depth {
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--success);
+    }
+
+    .indicator.cycle {
+      background: rgba(251, 191, 36, 0.15);
+      color: var(--warning);
+    }
+
+    .tree-json {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.875rem;
+      font-family: "SF Mono", ui-monospace, monospace;
+      font-size: 0.8rem;
+      overflow-x: auto;
+      white-space: pre;
+      color: #a5b4c8;
+    }
+
+    .tree-json.empty-tree {
+      color: var(--muted);
+      font-style: italic;
+      white-space: normal;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>BFHL Hierarchy Builder</h1>
+      <p>Paste comma-separated node edges and build hierarchy trees.</p>
+    </header>
+
+    <form class="panel" id="form">
+      <label for="input">Node edges</label>
+      <textarea id="input" placeholder="A->B, A->C, B->D">A->B, A->C, B->D</textarea>
+      <p class="hint">Separate entries with commas. Each entry must match <code>A->B</code> format.</p>
+      <button type="submit" id="submit">Submit</button>
+    </form>
+
+    <div class="error-banner" id="error" role="alert"></div>
+
+    <div id="results">
+      <div class="panel">
+        <div class="section-title">User Info</div>
+        <dl class="user-info" id="user-info"></dl>
+
+        <div class="section-title">Summary</div>
+        <div class="summary-grid" id="summary"></div>
+
+        <div id="badges"></div>
+      </div>
+
+      <div class="panel">
+        <div class="section-title">Hierarchies</div>
+        <div id="hierarchies"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("form");
+    const inputEl = document.getElementById("input");
+    const submitBtn = document.getElementById("submit");
+    const errorEl = document.getElementById("error");
+    const resultsEl = document.getElementById("results");
+
+    function parseInput(raw) {
+      return raw
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+
+    function showError(message) {
+      errorEl.textContent = message;
+      errorEl.classList.add("visible");
+      resultsEl.classList.remove("visible");
+    }
+
+    function hideError() {
+      errorEl.classList.remove("visible");
+      errorEl.textContent = "";
+    }
+
+    function renderBadges(title, items, type) {
+      const section = document.createElement("div");
+      section.className = "badge-section";
+
+      const heading = document.createElement("div");
+      heading.className = "section-title";
+      heading.textContent = title;
+      section.appendChild(heading);
+
+      const list = document.createElement("div");
+      list.className = "badge-list";
+
+      if (items.length === 0) {
+        const empty = document.createElement("span");
+        empty.className = "badge empty";
+        empty.textContent = "None";
+        list.appendChild(empty);
+      } else {
+        for (const item of items) {
+          const badge = document.createElement("span");
+          badge.className = `badge ${type}`;
+          badge.textContent = item;
+          list.appendChild(badge);
+        }
+      }
+
+      section.appendChild(list);
+      return section;
+    }
+
+    function renderResults(data) {
+      const userInfo = document.getElementById("user-info");
+      userInfo.innerHTML = `
+        <div><dt>User ID</dt><dd>${escapeHtml(data.user_id)}</dd></div>
+        <div><dt>Email</dt><dd>${escapeHtml(data.email_id)}</dd></div>
+        <div><dt>Roll Number</dt><dd>${escapeHtml(data.college_roll_number)}</dd></div>
+      `;
+
+      const summary = data.summary;
+      document.getElementById("summary").innerHTML = `
+        <div class="stat">
+          <div class="stat-value success">${summary.total_trees}</div>
+          <div class="stat-label">Total Trees</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value warning">${summary.total_cycles}</div>
+          <div class="stat-label">Total Cycles</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value accent">${summary.largest_tree_root ?? "—"}</div>
+          <div class="stat-label">Largest Tree Root</div>
+        </div>
+      `;
+
+      const badgesEl = document.getElementById("badges");
+      badgesEl.innerHTML = "";
+      badgesEl.appendChild(renderBadges("Invalid Entries", data.invalid_entries, "invalid"));
+      badgesEl.appendChild(renderBadges("Duplicate Edges", data.duplicate_edges, "duplicate"));
+
+      const hierarchiesEl = document.getElementById("hierarchies");
+      hierarchiesEl.innerHTML = "";
+
+      if (data.hierarchies.length === 0) {
+        hierarchiesEl.innerHTML = '<p style="color:var(--muted);font-style:italic;">No hierarchies found.</p>';
+      } else {
+        for (const h of data.hierarchies) {
+          hierarchiesEl.appendChild(renderHierarchyCard(h));
+        }
+      }
+
+      resultsEl.classList.add("visible");
+    }
+
+    function renderHierarchyCard(h) {
+      const card = document.createElement("div");
+      card.className = "hierarchy-card";
+
+      const header = document.createElement("div");
+      header.className = "card-header";
+
+      const root = document.createElement("div");
+      root.className = "card-root";
+      root.innerHTML = `<span>Root</span>${escapeHtml(h.root)}`;
+
+      const indicator = document.createElement("span");
+      if (h.has_cycle) {
+        indicator.className = "indicator cycle";
+        indicator.textContent = "Cycle detected";
+      } else {
+        indicator.className = "indicator depth";
+        indicator.textContent = `Depth ${h.depth}`;
+      }
+
+      header.appendChild(root);
+      header.appendChild(indicator);
+
+      const tree = document.createElement("pre");
+      tree.className = "tree-json";
+      if (h.has_cycle || Object.keys(h.tree).length === 0) {
+        tree.classList.add("empty-tree");
+        tree.textContent = h.has_cycle ? "Tree omitted — cycle in hierarchy" : "{}";
+      } else {
+        tree.textContent = JSON.stringify(h.tree, null, 2);
+      }
+
+      card.appendChild(header);
+      card.appendChild(tree);
+      return card;
+    }
+
+    function escapeHtml(str) {
+      if (str == null) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideError();
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Processing…";
+
+      const data = parseInput(inputEl.value);
+
+      try {
+        const res = await fetch("/bfhl", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ data }),
+        });
+
+        if (!res.ok) {
+          throw new Error(`Request failed with status ${res.status}`);
+        }
+
+        const json = await res.json();
+        renderResults(json);
+      } catch (err) {
+        showError(err.message || "Something went wrong. Please try again.");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit";
+      }
+    });
+  </script>
+</body>
+</html>
