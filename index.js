@@ -2,9 +2,9 @@ const express = require("express");
 const cors = require("cors");
 const path = require("path");
 
-const USER_ID = "hardik_24062026";
-const EMAIL_ID = "hardik@college.edu";
-const COLLEGE_ROLL_NUMBER = "123456";
+const USER_ID = "hardik_30082005";
+const EMAIL_ID = "hardik0512.be23@chitkara.edu.in";
+const COLLEGE_ROLL_NUMBER = "2310990512";
 
 const app = express();
 const PORT = 3000;
@@ -227,6 +227,10 @@ app.post("/bfhl", (req, res) => {
   res.json(result);
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
+module.exports = app;
+
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
+}
